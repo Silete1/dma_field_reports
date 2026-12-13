@@ -74,12 +74,11 @@ class TestOffline(TransactionCase):
             names = z.namelist()
             self.assertIn("README.txt", names)
             self.assertIn("WITHOUT IMSMA data", z.read("README.txt").decode())
+            # IMSMA takes attachments from its server folder only: the README says to copy them first
+            self.assertIn("FIRST, ON THE IMSMA SERVER", z.read("README.txt").decode())
             xmls = sorted(n for n in names if n.startswith("xml/"))
             self.assertEqual(len(xmls), 2)
             self.assertTrue(any(n.startswith("attachments/") for n in names))
-            # the attachment travels inside the report: importing the XML alone brings it into IMSMA
-            embedded = base64.b64encode(b"report one").decode()
-            self.assertTrue(any(f"<fileData>{embedded}</fileData>" in z.read(n).decode("utf-16") for n in xmls))
             root = etree.fromstring(z.read(xmls[0]))
         ids = sorted(b.row_ids.mapped("object_localid"))
         self.assertEqual(ids[0], f"Education-{self.office.code}-75001")

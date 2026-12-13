@@ -17,20 +17,23 @@ README = """DMA Field Reports - {kind}
 Batch {batch} - exported {when} by {user}
 
 How to import (IMSMA NG Workbench)
-1. In IMSMA: Data Entry > Import, choose the files of the xml folder. The attachments (Word reports,
-   photos) are inside each XML file and are imported with it.
-2. Review and approve the imported reports in the Workbench; open one to check its attachments.
-3. Only if an attachment is missing in IMSMA: copy the files of the attachments folder into the
-   attachments folder of the IMSMA server (for example C:\\IMSMAng\\server\\attachments), import again.
+1. FIRST, ON THE IMSMA SERVER: copy every file of the attachments folder of this zip, with its name
+   unchanged, into the attachments folder of the IMSMA server (for example C:\\IMSMAng\\server\\attachments).
+   IMSMA takes the Word reports and photos from that folder only: importing the XML alone gives
+   attachments that "could not be retrieved from the server". (Copying them later also fixes that.)
+2. In IMSMA: Data Entry > Import, choose the files of the xml folder.
+3. Review and approve the imported reports in the Workbench; open an attachment to check it.
 {counters}
 Then load fresh IMSMA data in Odoo (live refresh or a new backup package):
 Odoo marks the reports as "In IMSMA".
 
 ---
 طريقة الاستيراد في IMSMA NG
-١. في IMSMA: Data Entry > Import واختر ملفات مجلد xml. المرفقات (تقارير Word والصور) داخل كل ملف XML وتُستورد معه.
-٢. راجع التقارير المستوردة ووافق عليها في Workbench، وافتح أحدها للتحقق من مرفقاته.
-٣. فقط إن غاب مرفق في IMSMA: انسخ ملفات مجلد attachments إلى مجلد المرفقات في خادم IMSMA ثم أعد الاستيراد.
+١. أولاً، على خادم IMSMA: انسخ كل ملفات مجلد attachments من هذا الملف المضغوط، بأسمائها كما هي، إلى مجلد
+   المرفقات في خادم IMSMA (مثلاً C:\\IMSMAng\\server\\attachments). يأخذ IMSMA تقارير Word والصور من ذلك
+   المجلد فقط: استيراد XML وحده يعطي مرفقات "تعذّر جلبها من الخادم". (نسخها لاحقاً يصلح ذلك أيضاً.)
+٢. في IMSMA: Data Entry > Import واختر ملفات مجلد xml.
+٣. راجع التقارير المستوردة ووافق عليها في Workbench، وافتح مرفقاً للتحقق منه.
 """
 
 
@@ -278,7 +281,7 @@ class DmaFrBatchExport(models.Model):
             guid = _uuid()
             content = base64.b64decode(att.datas or b"")
             rep.attachment(guid, f"{i}.{ext}", len(content), self.env.user.name,
-                           mime=att.mimetype or mimetypes.guess_type(att.name or "")[0], content=content)
+                           mime=att.mimetype or mimetypes.guess_type(att.name or "")[0])
             files.append((f"{i}.{guid}.{ext}", content))
         return files
 
