@@ -4,6 +4,7 @@ The element order and literal values follow what the iMMAP Access tool sent
 and IMSMA NG 6 accepted for about 14,000 EORE reports (2019-2025), with its
 bugs left out (see imsma-importer/analysis/vba-review.md).
 """
+import base64
 import datetime
 import mimetypes
 
@@ -93,7 +94,9 @@ class Report:
         _sub(self.info, "ReportCompletedDate", _d(self.now))
 
     # -- attachments (FieldReport level, before the activity) -----------------
-    def attachment(self, guid, file_name, size, enterer, mime=None):
+    def attachment(self, guid, file_name, size, enterer, mime=None, content=None):
+        """An attachment. With `content` the file travels inside the report (fileData, base64), so importing
+        the XML alone is enough; without it IMSMA takes it from its server attachments folder."""
         att = _sub(self.fr, "Attachment")
         _sub(att, "guid", guid)
         _sub(att, "fileName", file_name)
@@ -101,7 +104,7 @@ class Report:
         _sub(att, "fileSize", size)
         _sub(att, "dataEntryDate", _dt(self.now))
         _sub(att, "dataEnterer", enterer or "DMA Field Reports")
-        _sub(att, "fileData")
+        _sub(att, "fileData", base64.b64encode(content).decode("ascii") if content else None)
         return att
 
     # -- activity helpers ----------------------------------------------------
