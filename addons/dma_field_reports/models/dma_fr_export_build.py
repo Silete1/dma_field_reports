@@ -195,6 +195,14 @@ class DmaFrBatchExport(models.Model):
         form = self._form(t)
         code = self.office_id.code
         todo = rows.filtered(lambda r: not r.object_localid)
+        if todo and not self.env["dma.fr.source"].current():
+            # without IMSMA data Odoo can't see the ids IMSMA uses: numbers from 1 would reuse existing reports' ids
+            counter = self.env["dma.fr.counter"].search([("id_type", "=", t.object_id_type)], limit=1)
+            if not counter.last_number:
+                raise UserError(_(
+                    "No IMSMA data is loaded, so Odoo can't see which %(type)s ids IMSMA already uses. A Field Reports "
+                    "manager sets it once: Field Reports > Configuration > IMSMA id counters, add '%(type)s' and set "
+                    "'Last number given by Odoo' to the highest %(type)s number in IMSMA.", type=t.object_id_type))
         if todo:
             prefixes = [f"{t.object_id_prefix}-{code}-", f"{t.report_id_prefix}-{code}-"]
             n = self.env["dma.fr.counter"].allocate(t.object_id_type, len(todo), prefixes)

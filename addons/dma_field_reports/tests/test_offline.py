@@ -64,6 +64,8 @@ class TestOffline(TransactionCase):
             b.action_export()
         self.template.write({"offline_form_guid": "c0a8-test-eore", "offline_form_version": "23"})
         self.env["dma.fr.counter"].search([("id_type", "=", "Education")]).unlink()
+        with self.assertRaises(UserError):  # no counter: ids from 1 would clash with IMSMA's reports
+            b.action_export()
         self.env["dma.fr.counter"].create({"id_type": "Education", "last_number": 75000})
         b.action_export()
         self.assertEqual(b.state, "exported")
@@ -136,3 +138,38 @@ class TestOffline(TransactionCase):
         w = self.env["dma.fr.fix.wizard"].create({"cell_id": mgrs.id})
         w._onchange_prefill()
         self.assertEqual(w.new_value, "38SKC8778732517")
+
+    def test_attachment_count_and_accept_do_not_loop(self):
+        """The Arabic form gives a number of attachments; an accepted warning stays accepted after other fixes."""
+        from openpyxl import Workbook
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "completion Report-DMA"
+        top = ["الجهة الممولة *", "تاريخ التقرير *", "المرفقات", "MGRS", "التاريخ الفعلي للبدء*", "التاريخ الفعلي لللإنتهاء*"]
+        row = ["WRA", "30/10/2026", "8", None, "06/09/2026", "29/10/2026"]
+        for i, (t, v) in enumerate(zip(top, row), start=1):
+            ws.cell(4, i).value, ws.cell(6, i).value = t, v
+        buf = io.BytesIO()
+        wb.save(buf)
+        att = self.env["ir.attachment"].create({"name": "report.pdf", "datas": base64.b64encode(b"pdf")})
+        b = self.env["dma.fr.batch"].create({
+            "template_id": self.template.id, "office_id": self.office.id, "attachment_ids": [(6, 0, att.ids)],
+            "source_file": base64.b64encode(buf.getvalue()), "source_filename": "arabic.xlsx"})
+        b.action_check()
+
+        def cell(name):
+            return b.cell_ids.filtered(lambda c: c.field_id.with_context(lang="en_US").name == name)
+
+        # "8" is a count: the one report gets the uploaded file, no "not among the attachments: 8"
+        self.assertNotEqual(cell("Attachments").code, "missing_attachment")
+        self.assertEqual(b.row_ids.attachment_ids, att)
+        # 0 attachments is fine too
+        cell("Attachments").override = "0"
+        self.assertNotEqual(cell("Attachments").state, "error")
+        # no coordinates: a warning; accepted, it stays accepted when another cell is fixed
+        no_point = b.cell_ids.filtered(lambda c: c.code == "no_coordinates")
+        self.assertEqual(no_point.state, "warning")
+        no_point.action_accept()
+        cell("Funded by").override = "PMWRA"
+        self.assertEqual(no_point.state, "ok")
+        self.assertEqual(no_point.code, "no_coordinates")

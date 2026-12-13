@@ -917,7 +917,7 @@ msgstr ""
 
 #. module: dma_field_reports
 #: model_terms:ir.ui.view,arch_db:dma_field_reports.dma_fr_batch_view_form
-msgid "Export to IMSMA"
+msgid "Download IMSMA import file"
 msgstr ""
 
 #. module: dma_field_reports
@@ -2612,7 +2612,9 @@ msgstr ""
 #. module: dma_field_reports
 #. odoo-python
 #: code:addons/dma_field_reports/models/dma_fr_batch.py:0
-msgid "Press Export to IMSMA and import the zip in the IMSMA Workbench."
+msgid ""
+"Press Download IMSMA import file and import the zip by hand in the IMSMA "
+"Workbench. Odoo never connects to IMSMA."
 msgstr ""
 
 #. module: dma_field_reports
@@ -3576,4 +3578,109 @@ msgstr ""
 #. module: dma_field_reports
 #: model_terms:ir.ui.view,arch_db:dma_field_reports.dma_fr_row_view_form
 msgid "type to correct"
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py:0
+msgid ""
+"Not checked: no IMSMA data in Odoo. Sent as written; check it in IMSMA."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py:0
+msgid ""
+"No IMSMA data in Odoo: the organisation goes to IMSMA by name. Link it when "
+"you approve the report in the Workbench."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py:0
+msgid "Did you mean %s?"
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_batch.py:0
+msgid ""
+"No IMSMA data is loaded: the file gives the organisation and the place by "
+"name; link them when you approve the reports in the Workbench."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_export_build.py:0
+msgid ""
+"The batch was checked again without IMSMA data and now has problems to fix."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_export_build.py:0
+msgid ""
+"No IMSMA data is loaded, so Odoo needs the IMSMA GUID of the form '%s'. A "
+"Field Reports manager enters it once: Field Reports > Configuration > Forms "
+"> %s > IMSMA form GUID (no IMSMA data)."
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,field_description:dma_field_reports.field_dma_fr_template__offline_form_guid
+msgid "IMSMA form GUID (no IMSMA data)"
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,field_description:dma_field_reports.field_dma_fr_template__offline_form_version
+msgid "IMSMA form version (no IMSMA data)"
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,help:dma_field_reports.field_dma_fr_template__offline_form_guid
+msgid ""
+"Used only while no IMSMA data is loaded in Odoo: the GUID of this form in "
+"IMSMA (IMSMA > Customization > Forms, or the reportGUID of any maXML file of"
+" this form). Exports then work without any IMSMA connection."
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,help:dma_field_reports.field_dma_fr_template__offline_form_version
+msgid ""
+"Version written in the file while no IMSMA data is loaded. Empty: the "
+"'checked against' version."
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,help:dma_field_reports.field_dma_fr_counter__last_number
+msgid ""
+"Without IMSMA data Odoo can't see the numbers IMSMA already uses: before the"
+" first export, set this to the highest number of this id type in IMSMA, so "
+"the next one is free."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/wizards/dma_fr_fix_wizard.py:0
+msgid "Values Odoo knows for this column: "
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py:0
+msgid ""
+"The file says %s attachment(s), but none uploaded is named like the report "
+"id. Upload them in Attachments, or Accept to export without them."
+msgstr ""
+
+#. module: dma_field_reports
+#: model:ir.model.fields,help:dma_field_reports.field_dma_fr_cell__accepted_code
+msgid ""
+"The warning a person accepted on this value: it stays accepted when the row "
+"is checked again, until the value changes."
+msgstr ""
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_export_build.py:0
+msgid "No IMSMA data is loaded, so Odoo can't see which %(type)s ids IMSMA already uses. A Field Reports manager sets it once: Field Reports > Configuration > IMSMA id counters, add '%(type)s' and set 'Last number given by Odoo' to the highest %(type)s number in IMSMA."
 msgstr ""

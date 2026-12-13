@@ -67,7 +67,7 @@
                     <button name="action_confirm_locations" type="object" string="Locations approved in IMSMA"
                             class="btn-primary" invisible="not locations_waiting or state in ('exported', 'done', 'cancel')"
                             confirm="Have the location reports been imported AND approved in the IMSMA Workbench?"/>
-                    <button name="action_export" type="object" string="Export to IMSMA" class="btn-primary"
+                    <button name="action_export" type="object" string="Download IMSMA import file" class="btn-primary"
                             invisible="state != 'ready'"/>
                     <button name="action_reopen" type="object" string="Re-open" invisible="state not in ('exported', 'done')"
                             confirm="Re-open this batch to correct it? A new export keeps the same IMSMA ids."/>

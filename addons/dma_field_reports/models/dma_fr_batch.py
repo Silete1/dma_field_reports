@@ -180,7 +180,7 @@ class DmaFrBatch(models.Model):
                 extra += " " + _("No IMSMA data is loaded: the file gives the organisation and the place by name; "
                                  "link them when you approve the reports in the Workbench.")
             return box("success", _("Step 4 of 4: export"), _("Everything required is in place.") + extra + " " + _(
-                "Press Export to IMSMA and import the zip in the IMSMA Workbench."))
+                "Press Download IMSMA import file and import the zip by hand in the IMSMA Workbench. Odoo never connects to IMSMA."))
         if self.state == "exported":
             return box("success", _("Exported"), _(
                 "Import the zip in the IMSMA Workbench and approve the reports. Odoo marks them as in IMSMA when the "
@@ -498,6 +498,9 @@ class DmaFrCell(models.Model):
     state = fields.Selection(CELL_STATES, default="ok", readonly=True, index=True)
     code = fields.Char(readonly=True)
     message = fields.Char(readonly=True)
+    accepted_code = fields.Char(readonly=True, copy=False,
+                                help="The warning a person accepted on this value: it stays accepted when the row is "
+                                     "checked again, until the value changes.")
     suggestion = fields.Char(readonly=True, help="Best guesses, best first, separated by ' | '.")
     same_count = fields.Integer("Rows with this problem", compute="_compute_same_count")
 
@@ -521,6 +524,8 @@ class DmaFrCell(models.Model):
                                                 ("raw", "=", rec.raw), ("code", "=", rec.code)])
 
     def write(self, vals):
+        if "override" in vals and "accepted_code" not in vals:
+            vals = dict(vals, accepted_code=False)  # a new value is checked afresh
         res = super().write(vals)
         if "override" in vals and not self.env.context.get("dma_fr_no_recheck"):
             for batch in self.batch_id:
@@ -541,7 +546,10 @@ class DmaFrCell(models.Model):
 
     def action_accept(self):
         """Accept a warning as it is (e.g. a long comment, a missing attachment)."""
-        self.with_context(dma_fr_no_recheck=True).write({"state": "ok", "message": _("Accepted by %s", self.env.user.name)})
+        for cell in self:
+            cell.with_context(dma_fr_no_recheck=True).write({
+                "state": "ok", "accepted_code": cell.code or "accepted",
+                "message": _("Accepted by %s", self.env.user.name)})
 
 
 class DmaFrLocationRequest(models.Model):

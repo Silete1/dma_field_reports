@@ -222,6 +222,10 @@ class DmaFrBatchCheck(models.Model):
 
     def _write_cells(self, new_vals):
         """Write only the cells whose result changed, in one SQL statement (thousands of cells on big files)."""
+        # a warning someone accepted stays accepted while it is the same warning on the same value
+        for c, v in list(new_vals.items()):
+            if v[0] == "warning" and c.accepted_code and v[1] == c.accepted_code:
+                new_vals[c] = ("ok", v[1], c.message if c.state == "ok" else _("Accepted by %s", c.write_uid.name), v[3], v[4])
         rank = {"error": 3, "warning": 2, "info": 1}
         changed = [(c.id, *v, rank.get(v[0], 0)) for c, v in new_vals.items()
                    if (c.state, c.code or None, c.message or None, c.suggestion or None, c.value or None) != v]
@@ -399,10 +403,14 @@ class DmaFrBatchCheck(models.Model):
             flag(cell, "warning", "unknown_task",
                  _("No task order '%s' in IMSMA or Odoo. Check the id; IMSMA will still accept the report.", res["py"]))
 
-        # --- attachments: listed names, else the organisation's report id
+        # --- attachments: listed names, else the organisation's report id. A number is how many there are
+        # (the DMA Arabic form's "المرفقات" column), not a file name
         atts = self.env["ir.attachment"]
         cell, res = first("attachments")
         names = text.split_multi(res.get("py") or "") if cell else []
+        count = None
+        if len(names) == 1 and re.fullmatch(r"\d+", names[0].strip()):
+            count, names = int(names[0].strip()), []
         if names:
             missing = []
             for n in names:
@@ -414,12 +422,19 @@ class DmaFrBatchCheck(models.Model):
             if missing:
                 flag(cell, "error", "missing_attachment",
                      _("Not among the uploaded attachments: %s", ", ".join(missing)))
-        else:
+        elif count != 0:
             rcell, rres = first("org_report_id")
             key = text.norm(rres.get("py") or "")
             att = ctx.attachments.get(key) if key else None
+            uploaded = self.attachment_ids.filtered(lambda a: not (a.name or "").lower().endswith(".zip"))
             if att:
                 atts |= att
+            elif count and uploaded and len(self.row_ids.filtered(lambda r: not r.excluded)) == 1:
+                atts |= uploaded  # one report in the batch: every uploaded file is its attachment
+            elif count:
+                flag(cell, "warning", "missing_attachment",
+                     _("The file says %s attachment(s), but none uploaded is named like the report id. Upload them "
+                       "in Attachments, or Accept to export without them.", count))
             elif rcell and key and ctx.attachments:
                 flag(rcell, "warning", "missing_attachment",
                      _("No uploaded attachment is named like this report id."))
