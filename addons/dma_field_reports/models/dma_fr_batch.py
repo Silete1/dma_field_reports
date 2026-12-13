@@ -11,6 +11,8 @@ from odoo.exceptions import UserError
 
 from ..services import text, xlsx
 
+OFFLINE = "offline"  # source_stamp of a batch checked while no IMSMA data was loaded
+
 BATCH_STATES = [
     ("draft", "Uploaded"),
     ("checked", "Problems to fix"),
@@ -45,7 +47,10 @@ class DmaFrCounter(models.Model):
     _rec_name = "id_type"
 
     id_type = fields.Char("IMSMA id type", required=True, help="IMSMA localidtype name, e.g. Education, LOC.")
-    last_number = fields.Integer("Last number given by Odoo", readonly=True)
+    last_number = fields.Integer(
+        "Last number given by Odoo",
+        help="Without IMSMA data Odoo can't see the numbers IMSMA already uses: before the first export, set this "
+             "to the highest number of this id type in IMSMA, so the next one is free.")
     note = fields.Char()
 
     _uniq = models.Constraint("unique(id_type)", "One counter per id type.")
@@ -171,6 +176,9 @@ class DmaFrBatch(models.Model):
         if self.state in ("draft", "checked", "ready"):
             extra = _(" %s report(s) have notes to check; they can still be exported.", self.warning_count) \
                 if self.warning_count else ""
+            if not self.env["dma.fr.source"].current():
+                extra += " " + _("No IMSMA data is loaded: the file gives the organisation and the place by name; "
+                                 "link them when you approve the reports in the Workbench.")
             return box("success", _("Step 4 of 4: export"), _("Everything required is in place.") + extra + " " + _(
                 "Press Export to IMSMA and import the zip in the IMSMA Workbench."))
         if self.state == "exported":
@@ -241,14 +249,14 @@ class DmaFrBatch(models.Model):
         for rec in self:
             if rec.state in ("exported", "done", "cancel"):
                 raise UserError(_("This batch is already exported. Use Re-open to change it."))
+            # without IMSMA data the batch is checked offline: formats, dates, coordinates, attachments and the
+            # values the template knows; organisations and places go to IMSMA by name (see dma_fr_check.Ctx)
             source = self.env["dma.fr.source"].current()
-            if not source:
-                raise UserError(_("No IMSMA data is loaded. A manager must load it first "
-                                  "(Field Reports > Configuration > IMSMA data source)."))
             if not rec.row_ids or rec.read_filename != rec.source_filename:
                 rec._read_file()
             rec._run_check()
-            rec.write({"source_id": source.id, "source_stamp": source.stamp, "checked_on": fields.Datetime.now()})
+            rec.write({"source_id": source.id or False, "source_stamp": source.stamp if source else OFFLINE,
+                       "checked_on": fields.Datetime.now()})
             rec._update_state()
         return True
 

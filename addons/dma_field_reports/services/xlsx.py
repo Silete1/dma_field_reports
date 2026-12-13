@@ -82,6 +82,9 @@ def read_sheet(data, sheet_name, header_row, header_rows=1, first_data_row=None)
     try:
         lookup = {text.norm(n): n for n in wb.sheetnames}
         real = sheet_name if sheet_name in wb.sheetnames else lookup.get(text.norm(sheet_name))
+        if not real and len(wb.sheetnames) == 1:
+            # operators rename the sheet ("completion Report-DMA"); the columns are found by their headers anyway
+            real = wb.sheetnames[0]
         if not real:
             raise KeyError(f"Sheet '{sheet_name}' not found. The file has: {', '.join(wb.sheetnames)}")
         ws = wb[real]

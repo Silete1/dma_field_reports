@@ -34,6 +34,8 @@
                             <field name="imsma_form_name"/>
                             <field name="form_id"/>
                             <field name="checked_form_version"/>
+                            <field name="offline_form_guid" placeholder="c0a8-...."/>
+                            <field name="offline_form_version" placeholder="23"/>
                             <field name="object_element"/>
                         </group>
                         <group string="IMSMA ids">
@@ -151,7 +153,7 @@
         <field name="name">dma.fr.counter.list</field>
         <field name="model">dma.fr.counter</field>
         <field name="arch" type="xml">
-            <list editable="bottom" create="0">
+            <list editable="bottom">
                 <field name="id_type"/>
                 <field name="last_number"/>
                 <field name="note"/>

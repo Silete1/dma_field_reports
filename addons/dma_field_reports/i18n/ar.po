@@ -2793,6 +2793,68 @@ msgstr "اكتب القيمة الصحيحة"
 msgid "type to correct"
 msgstr "اكتب للتصحيح"
 
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py
+msgid "Not checked: no IMSMA data in Odoo. Sent as written; check it in IMSMA."
+msgstr "لم يُدقَّق: لا توجد بيانات IMSMA في Odoo. تُرسل القيمة كما كُتبت؛ تحقّق منها في IMSMA."
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py
+msgid "No IMSMA data in Odoo: the organisation goes to IMSMA by name. Link it when you approve the report in the Workbench."
+msgstr "لا توجد بيانات IMSMA في Odoo: تُرسل المنظمة إلى IMSMA باسمها. اربطها عند الموافقة على التقرير في Workbench."
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_check.py
+msgid "Did you mean %s?"
+msgstr "هل تقصد %s؟"
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_batch.py
+msgid "No IMSMA data is loaded: the file gives the organisation and the place by name; link them when you approve the reports in the Workbench."
+msgstr "لم تُحمَّل بيانات IMSMA: يذكر الملف المنظمة والمكان بالاسم؛ اربطهما عند الموافقة على التقارير في Workbench."
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_export_build.py
+msgid "The batch was checked again without IMSMA data and now has problems to fix."
+msgstr "أُعيد تدقيق الدفعة دون بيانات IMSMA وأصبحت فيها مشكلات يجب إصلاحها."
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/models/dma_fr_export_build.py
+msgid "No IMSMA data is loaded, so Odoo needs the IMSMA GUID of the form '%s'. A Field Reports manager enters it once: Field Reports > Configuration > Forms > %s > IMSMA form GUID (no IMSMA data)."
+msgstr "لم تُحمَّل بيانات IMSMA، لذا يحتاج Odoo إلى معرّف GUID للاستمارة '%s' في IMSMA. يُدخله مدير التقارير الميدانية مرة واحدة: التقارير الميدانية > التهيئة > الاستمارات > %s > معرّف GUID لاستمارة IMSMA (دون بيانات IMSMA)."
+
+#. module: dma_field_reports
+msgid "IMSMA form GUID (no IMSMA data)"
+msgstr "معرّف GUID لاستمارة IMSMA (دون بيانات IMSMA)"
+
+#. module: dma_field_reports
+msgid "IMSMA form version (no IMSMA data)"
+msgstr "إصدار استمارة IMSMA (دون بيانات IMSMA)"
+
+#. module: dma_field_reports
+msgid "Used only while no IMSMA data is loaded in Odoo: the GUID of this form in IMSMA (IMSMA > Customization > Forms, or the reportGUID of any maXML file of this form). Exports then work without any IMSMA connection."
+msgstr "يُستخدم فقط ما دامت بيانات IMSMA غير محمّلة في Odoo: معرّف GUID لهذه الاستمارة في IMSMA (IMSMA > Customization > Forms، أو قيمة reportGUID في أي ملف maXML لهذه الاستمارة). عندها يعمل التصدير دون أي اتصال بـ IMSMA."
+
+#. module: dma_field_reports
+msgid "Version written in the file while no IMSMA data is loaded. Empty: the 'checked against' version."
+msgstr "الإصدار الذي يُكتب في الملف ما دامت بيانات IMSMA غير محمّلة. إن تُرك فارغاً: الإصدار المدقَّق مقابله."
+
+#. module: dma_field_reports
+msgid "Without IMSMA data Odoo can't see the numbers IMSMA already uses: before the first export, set this to the highest number of this id type in IMSMA, so the next one is free."
+msgstr "دون بيانات IMSMA لا يرى Odoo الأرقام المستخدمة في IMSMA: قبل أول تصدير، اجعل هذا الرقم أعلى رقم من هذا النوع في IMSMA، ليكون الرقم التالي متاحاً."
+
+#. module: dma_field_reports
+#. odoo-python
+#: code:addons/dma_field_reports/wizards/dma_fr_fix_wizard.py
+msgid "Values Odoo knows for this column: "
+msgstr "القيم التي يعرفها Odoo لهذا العمود: "
+
 #~ msgid "Imsma State"
 #~ msgstr "الحالة في IMSMA"
 

@@ -11,6 +11,7 @@ from odoo import _, fields, models
 from odoo.exceptions import UserError
 
 from ..services import maxml, text
+from .dma_fr_batch import OFFLINE
 
 README = """DMA Field Reports - {kind}
 Batch {batch} - exported {when} by {user}
@@ -32,8 +33,27 @@ Odoo marks the reports as "In IMSMA".
 """
 
 
+OFFLINE_NOTE = """
+Made WITHOUT IMSMA data (no connection to IMSMA). In the Workbench, when you approve each report:
+- link the organisation (sent by name) and the location (the place is in the comments);
+- check list values marked "not checked" in Odoo.
+The IMSMA ids continue Odoo's counter (Configuration > IMSMA id counters): it must stay above the
+highest number of this id type in IMSMA.
+
+صُنع هذا الملف دون بيانات IMSMA (دون اتصال). عند الموافقة على كل تقرير في Workbench:
+اربط المنظمة (مرسلة بالاسم) والموقع (المكان مذكور في الملاحظات).
+"""
+
+
 def _uuid():
     return str(uuid.uuid4())
+
+
+class OfflineForm:
+    """The form as the template gives it while no IMSMA data is loaded (like dma.fr.ref.form: guid, name, version)."""
+
+    def __init__(self, guid, name, version):
+        self.guid, self.name, self.version = guid, name, version
 
 
 class DmaFrBatchExport(models.Model):
@@ -43,7 +63,12 @@ class DmaFrBatchExport(models.Model):
     def _assert_fresh(self):
         source = self.env["dma.fr.source"].current()
         if not source:
-            raise UserError(_("No IMSMA data is loaded."))
+            # offline: no IMSMA data at all. A batch checked against IMSMA data that is gone since is checked again
+            if self.source_stamp != OFFLINE:
+                self.action_check()
+                if self.error_count:
+                    raise UserError(_("The batch was checked again without IMSMA data and now has problems to fix."))
+            return source
         if self.source_stamp != source.stamp:
             self.action_check()
             if self.error_count:
@@ -53,6 +78,14 @@ class DmaFrBatchExport(models.Model):
 
     def _form(self, template):
         form = self.env["dma.fr.ref.form"].latest(template.imsma_form_name)
+        if not form and not self.env["dma.fr.source"].current():
+            if not (template.offline_form_guid or "").strip():
+                raise UserError(_(
+                    "No IMSMA data is loaded, so Odoo needs the IMSMA GUID of the form '%s'. A Field Reports manager "
+                    "enters it once: Field Reports > Configuration > Forms > %s > IMSMA form GUID (no IMSMA data).",
+                    template.imsma_form_name, template.name))
+            return OfflineForm(template.offline_form_guid.strip(), template.imsma_form_name,
+                               (template.offline_form_version or "").strip() or str(template.checked_form_version or ""))
         if not form:
             raise UserError(_("IMSMA has no active form named '%s'. Load newer IMSMA data or correct the template.",
                               template.imsma_form_name))
@@ -195,8 +228,9 @@ class DmaFrBatchExport(models.Model):
             z.writestr("manifest.csv", out.getvalue().encode("utf-8-sig"))
             top = max(int(r.object_localid.rsplit("-", 1)[1]) for r in rows)
             note = _("Counter in IMSMA (localidtype '%(t)s'): at least %(n)s.", t=t.object_id_type, n=top + 1)
+            offline = "" if self.env["dma.fr.source"].current() else OFFLINE_NOTE
             z.writestr("README.txt", README.format(kind=t.name, batch=self.name, when=fields.Datetime.now(),
-                                                   user=self.env.user.name, counters=note))
+                                                   user=self.env.user.name, counters=note) + offline)
         rows.write({"imsma_state": "sent"})
         version = len(self.export_ids.filtered(lambda e: e.kind == "reports")) + 1
         suffix = f"_v{version}" if version > 1 else ""
@@ -269,13 +303,25 @@ class DmaFrBatchExport(models.Model):
         att_files = self._attachments(rep, row)
         act = rep.activity(self.template_id.object_element or "MREActivity", "MREIdentification",
                            row.object_guid, row.object_localid)
+        by_name = []  # what IMSMA gets by name only (no IMSMA data in Odoo): said in the comments too
         if row.org_id:
             rep.organisation(act, "MREOrganisation", row.org_id.name, row.org_id.guid, row.org_id.localid)
+        elif self._val(cells, "organisation"):
+            name = self._val(cells, "organisation")
+            rep.organisation(act, "MREOrganisation", name, None, None)
+            by_name.append(f"Organisation: {name}")
         for c in cells.get("subcontractor", []):
             org = self._resolve_org_value(c)
             if org and c.field_id.cdf_guid:
                 rep.cdf(act, c.field_id.cdf_id_text, c.field_id.cdf_guid,
                         {"name": org.name, "guid": org.guid, "localid": org.localid}, "ORGANISATION")
+            elif c.sent_value:
+                by_name.append(f"Sub-contractor: {c.sent_value}")
+        if not row.location_id:
+            place = " / ".join(v for v in (self._val(cells, r) for r in ("province", "district", "subdistrict", "city",
+                                                                            "location_name")) if v)
+            if place:
+                by_name.append(f"Place: {place}")
         if row.latitude or row.longitude:
             rep.point(act, _uuid(), lat=row.latitude, lon=row.longitude)
         elif self._val(cells, "mgrs"):
@@ -287,6 +333,8 @@ class DmaFrBatchExport(models.Model):
         if reason:
             maxml._sub(act, "MREReason", reason)
         comments = self._val(cells, "comments")
+        if by_name:
+            comments = "\n".join(([comments] if comments else []) + ["[DMA Field Reports, link in IMSMA] " + "; ".join(by_name)])
         if comments:
             maxml._sub(act, "Comments", comments)
         for role in ("task_dossier", "org_report_id", "location_name", "report_date"):

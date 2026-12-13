@@ -45,6 +45,9 @@ class Ctx:
         self.env = env
         self.batch = batch
         self.today = fields.Date.context_today(batch)
+        # no IMSMA data loaded: what only IMSMA knows (its lists, organisations, gazetteer, task ids) is not
+        # checked; such values are kept as written and go to IMSMA by name
+        self.offline = not env["dma.fr.source"].current()
         maps = defaultdict(dict)
         for m in env["dma.fr.value.map"].search([]):
             maps[m.scope][m.source_norm] = m.target_value
@@ -283,8 +286,13 @@ class DmaFrBatchCheck(models.Model):
                         out.append(v)
                 else:
                     unknown.append(part)
+            opts = ctx.options.get(f.id, {}).get("list", [])
+            if unknown and ctx.offline and not opts:
+                # nothing to check against: sent as written (after the known translations)
+                out += [u for u in unknown if u not in out]
+                return {"state": "info", "code": "not_checked", "value": ", ".join(out), "py": out,
+                        "message": _("Not checked: no IMSMA data in Odoo. Sent as written; check it in IMSMA.")}
             if unknown:
-                opts = ctx.options.get(f.id, {}).get("list", [])
                 sugg = text.best_matches(unknown[0], [(v, v) for v, _u in opts], limit=3, cutoff=0.5)
                 return {"state": "error", "code": "unknown_value", "value": ", ".join(out),
                         "message": _("Not an IMSMA value: %s", ", ".join(f"'{u}'" for u in unknown)),
@@ -292,6 +300,10 @@ class DmaFrBatchCheck(models.Model):
             res.update(value=", ".join(out), py=out)
         elif dt == "organisation":
             org = self._resolve_org(ctx, raw)
+            if not org and ctx.offline:
+                return {"state": "info", "code": "org_by_name", "value": raw, "py": raw,
+                        "message": _("No IMSMA data in Odoo: the organisation goes to IMSMA by name. "
+                                     "Link it when you approve the report in the Workbench.")}
             if not org:
                 sugg = text.best_matches(raw, [(o.guid, o.localid or o.name) for o in ctx.orgs], limit=3, cutoff=0.6)
                 sugg += text.best_matches(raw, [(o.guid, o.name) for o in ctx.orgs], limit=3, cutoff=0.6)
@@ -383,7 +395,7 @@ class DmaFrBatchCheck(models.Model):
 
         # --- task dossier
         cell, res = first("task_dossier")
-        if cell and res.get("py") and text.norm(res["py"]) not in ctx.tasks:
+        if cell and res.get("py") and (ctx.tasks or not ctx.offline) and text.norm(res["py"]) not in ctx.tasks:
             flag(cell, "warning", "unknown_task",
                  _("No task order '%s' in IMSMA or Odoo. Check the id; IMSMA will still accept the report.", res["py"]))
 
@@ -438,6 +450,13 @@ class DmaFrBatchCheck(models.Model):
         cells = {r: raw_of(r) for r in PLACE_ROLES}
         name_cell, name_raw = raw_of("location_name")
         if not any(v for _c, v in cells.values()) and not row.place_manual:
+            return
+        if ctx.offline and not ctx.places:
+            # no gazetteer: the place goes to IMSMA by name (export puts it in the comments), no new location
+            row_vals.update(place_id=False, location_request_id=False, area_id=False)
+            city_cell, city_raw = cells["city"]
+            if city_cell and not city_raw and not name_raw:
+                flag(city_cell, "error", "required", _("Give the city, town or village."))
             return
         place = row.place_id.id if row.place_manual and row.place_id else None
         if not place:
@@ -543,7 +562,17 @@ class DmaFrBatchCheck(models.Model):
         mgrs_txt = text.clean(mgrs_res.get("value")) if mgrs_cell else ""
         from_mgrs = geo.parse_mgrs(mgrs_txt) if mgrs_txt else None
         if mgrs_txt and not from_mgrs:
-            flag(mgrs_cell, "error", "bad_mgrs", _("'%s' is not a valid MGRS grid reference.", mgrs_txt))
+            # a common slip: the neighbour UTM zone (38S for 37S around Sinjar); offer it when it lands in Iraq
+            fixes = []
+            m = re.match(r"^\s*(\d{1,2})(.*)$", mgrs_txt)
+            if m:
+                for zone in (int(m.group(1)) - 1, int(m.group(1)) + 1):
+                    guess = f"{zone}{m.group(2).strip()}"
+                    point = geo.parse_mgrs(guess)
+                    if point and geo.in_iraq(*point):
+                        fixes.append(guess.replace(" ", ""))
+            flag(mgrs_cell, "error", "bad_mgrs", _("'%s' is not a valid MGRS grid reference.", mgrs_txt)
+                 + (" " + _("Did you mean %s?", " / ".join(fixes)) if fixes else ""), " | ".join(fixes) or None)
         if lat is not None and lon is not None:
             if not geo.in_iraq(lat, lon):
                 if geo.in_iraq(lon, lat):

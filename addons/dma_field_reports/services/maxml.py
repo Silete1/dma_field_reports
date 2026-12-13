@@ -116,9 +116,10 @@ class Report:
     def organisation(parent, element, name, guid, localid):
         org = _sub(parent, element)
         _sub(org, "OrganisationName", name)
-        oid = _sub(org, "OrganisationID")
-        _sub(oid, "GUID", guid)
-        _sub(oid, "OriginalID", localid)
+        if guid:  # without IMSMA data the organisation is known by name only: IMSMA links it on approval
+            oid = _sub(org, "OrganisationID")
+            _sub(oid, "GUID", guid)
+            _sub(oid, "OriginalID", localid)
         return org
 
     @staticmethod

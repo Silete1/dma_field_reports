@@ -92,3 +92,57 @@ def seed_value_maps(env):
             existing.add(key)
             new.append({"scope": scope, "source_value": source, "target_value": target, "origin": "seeded"})
     return Map.create(new)
+
+
+# --- headers of the DMA Arabic operator form ("completion Report-DMA" sheet), 19.0.0.3.0
+ARABIC_FORM_HEADERS = {
+    "eore_f04": ["الموقع الوظيفي لمعد التقرير"],
+    "eore_f07": ["رقم هوية أمر العمل"],
+    "eore_f11": ["المدينة/البلدة/القرية"],
+    "eore_f13": ["النظام الإحداثي العسكري (MGRS)"],
+    "eore_f16": ["التاريخ المخطط للبدء"],
+    "eore_f17": ["التاريخ المخطط للإنتهاء", "التاريخ المخطط لللإنتهاء"],
+    "eore_f18": ["التاريخ الفعلي للبدء"],
+    "eore_f19": ["التاريخ الفعلي للإنتهاء", "التاريخ الفعلي لللإنتهاء"],
+    "eore_f21": ["نوع توعية المجتمعات المتأثرة من المخاطر"],
+    "eore_f22": ["نوع التوعية"],
+    "eore_f23": ["النوع الثانوي للتوعية"],
+    "eore_f24": ["فولدر"],
+    "eore_f30": ["تيشيرت"],
+    "eore_f32": ["لوحات ارشادية"],
+    "eore_f36": ["توضيح للمشروع وأسباب نشاط التوعية"],
+    "eore_f37": ["أطفال من (5-12) ذكر"],
+    "eore_f38": ["أطفال من (5-12) أنثى"],
+    "eore_f39": ["شباب من (13-18) ذكر"],
+    "eore_f40": ["شباب من (13-18) أنثى"],
+    "eore_f41": ["بالغين(+19) ذكر"],
+    "eore_f42": ["بالغين(+19) أنثى"],
+    "eore_f44": ["تعليق"],
+    "eore_f45": ["رقم هوية التقرير الخاصة بالجهة المنفذة"],
+    "eore_f47": ["نوع النشاط التوعية عن بعد"],
+    "eore_f48": ["النشاط السمعي / اسم الوسيلة السمعية"],
+    # "عدد مرات البث" is under both audio and visual: only the full path tells them apart
+    "eore_f49": ["النشاط السمعي / عدد مرات البث"],
+    "eore_f50": ["النشاط المرئي / اسم الوسيلة المرئية"],
+    "eore_f51": ["النشاط المرئي / عدد مرات البث"],
+    "eore_f53": ["ممثل دائرة شؤون الألغام QA1#"],
+    "eore_f54": ["تاريخ الزيارة QA1#"],
+    "eore_f55": ["تاريخ التدقيق QA1#"],
+    "eore_f56": ["ممثل دائرة شؤون الألغام QA 2#"],
+    "eore_f57": ["تاريخ الزيارة QA 2#"],
+    "eore_f58": ["تاريخ التدقيق QA 2#"],
+    "eore_f59": ["المرفقات"],
+}
+
+
+def add_form_headers(env):
+    """Add the headers above to the EORE columns that don't have them yet (nothing a manager wrote is removed)."""
+    for xmlid, new in ARABIC_FORM_HEADERS.items():
+        field = env.ref(f"dma_field_reports.{xmlid}", raise_if_not_found=False)
+        if not field:
+            continue
+        lines = field.header_list()
+        known = {text.norm(h) for h in lines}
+        extra = [h for h in new if text.norm(h) not in known]
+        if extra:
+            field.headers = "\n".join(lines + extra)

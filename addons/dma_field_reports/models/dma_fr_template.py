@@ -77,6 +77,14 @@ class DmaFrTemplate(models.Model):
         help="The IMSMA form version this column list was last checked against. When IMSMA publishes a newer "
              "version, a warning asks a manager to look at the list again.")
     form_version_warning = fields.Char(compute="_compute_form_id")
+    offline_form_guid = fields.Char(
+        "IMSMA form GUID (no IMSMA data)",
+        help="Used only while no IMSMA data is loaded in Odoo: the GUID of this form in IMSMA "
+             "(IMSMA > Customization > Forms, or the reportGUID of any maXML file of this form). "
+             "Exports then work without any IMSMA connection.")
+    offline_form_version = fields.Char(
+        "IMSMA form version (no IMSMA data)",
+        help="Version written in the file while no IMSMA data is loaded. Empty: the 'checked against' version.")
     object_element = fields.Char("maXML activity element", help="e.g. MREActivity")
     sheet_name = fields.Char("Sheet", required=True, default="Sheet1")
     header_row = fields.Integer("First header row", default=1, required=True)

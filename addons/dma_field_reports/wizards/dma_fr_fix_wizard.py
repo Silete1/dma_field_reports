@@ -1,4 +1,6 @@
 """One dialog to fix a problem, for every row of the batch that has the same value."""
+from markupsafe import escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -69,9 +71,25 @@ class DmaFrFixWizard(models.TransientModel):
             else:
                 w.mode = "text"
             sugg = [s for s in (c.suggestion or "").split(" | ") if s]
-            w.suggestion_html = (
-                "<div class='text-muted'>" + _("Closest matches: ") + ", ".join(f"<b>{s}</b>" for s in sugg) + "</div>"
-            ) if sugg else False
+            html = (
+                "<div class='text-muted'>" + _("Closest matches: ") + ", ".join(f"<b>{escape(s)}</b>" for s in sugg) + "</div>"
+            ) if sugg else ""
+            if w.mode == "list" and not f.cdf_ref_id:
+                # no IMSMA list in Odoo (no IMSMA data): show the values Odoo knows for this column, to type one
+                known = w._known_values(f)
+                if known:
+                    html += ("<div class='text-muted'>" + _("Values Odoo knows for this column: ")
+                             + ", ".join(f"<b>{escape(v)}</b>" for v in known) + "</div>")
+            w.suggestion_html = html or False
+
+    def _known_values(self, field):
+        """The values a list column accepts as Odoo knows them without IMSMA data: its fixed options and the
+        IMSMA values its translations lead to (e.g. RMAC-N, RMAC-S, RMAC-C for the MAC owner)."""
+        values = [v for v, _u in field.allowed_options()]
+        for target in self.env["dma.fr.value.map"].search([("scope", "=", field.mapping_scope)]).mapped("target_value"):
+            if target and target not in values:
+                values.append(target)
+        return values[:30]
 
     def _is_known(self, field, part):
         key = text.norm(part)
@@ -117,7 +135,11 @@ class DmaFrFixWizard(models.TransientModel):
         first = (c.suggestion or "").split(" | ")[0] if c.suggestion else ""
         if not first:
             return
-        if self.mode == "list" and self.cdf_ref_id:
+        if self.mode == "text":
+            self.new_value = first  # e.g. the MGRS in the neighbour zone: one click on Apply
+        elif self.mode == "list" and not self.cdf_ref_id:
+            self.fixed_value = first
+        elif self.mode == "list" and self.cdf_ref_id:
             self.option_id = self.env["dma.fr.ref.option"].search(
                 [("cdf_ref_id", "=", self.cdf_ref_id.id), ("value", "=", first)], limit=1)
         elif self.mode == "org":
