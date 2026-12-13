@@ -17,8 +17,9 @@ README = """DMA Field Reports - {kind}
 Batch {batch} - exported {when} by {user}
 
 How to import (IMSMA NG Workbench)
-1. FIRST, ON THE IMSMA SERVER: copy every file of the attachments folder of this zip, with its name
-   unchanged, into the attachments folder of the IMSMA server (for example C:\\IMSMAng\\server\\attachments).
+1. FIRST, ON THE IMSMA SERVER: extract this zip (right-click > Extract All) and double-click
+   COPY-ATTACHMENTS-TO-IMSMA.bat. It copies every file of the attachments folder, names unchanged, into
+   the IMSMA server's attachments folder (C:\\IMSMAng\\server\\attachments; it asks if yours is elsewhere).
    IMSMA takes the Word reports and photos from that folder only: importing the XML alone gives
    attachments that "could not be retrieved from the server". (Copying them later also fixes that.)
 2. In IMSMA: Data Entry > Import, choose the files of the xml folder.
@@ -29,8 +30,9 @@ Odoo marks the reports as "In IMSMA".
 
 ---
 طريقة الاستيراد في IMSMA NG
-١. أولاً، على خادم IMSMA: انسخ كل ملفات مجلد attachments من هذا الملف المضغوط، بأسمائها كما هي، إلى مجلد
-   المرفقات في خادم IMSMA (مثلاً C:\\IMSMAng\\server\\attachments). يأخذ IMSMA تقارير Word والصور من ذلك
+١. أولاً، على خادم IMSMA: فكّ ضغط هذا الملف (زر الفأرة الأيمن > Extract All) وانقر مرتين على
+   COPY-ATTACHMENTS-TO-IMSMA.bat، فينسخ كل ملفات مجلد attachments بأسمائها كما هي إلى مجلد المرفقات في خادم
+   IMSMA (C:\\IMSMAng\\server\\attachments، ويسألك إن كان المجلد في مكان آخر). يأخذ IMSMA تقارير Word والصور من ذلك
    المجلد فقط: استيراد XML وحده يعطي مرفقات "تعذّر جلبها من الخادم". (نسخها لاحقاً يصلح ذلك أيضاً.)
 ٢. في IMSMA: Data Entry > Import واختر ملفات مجلد xml.
 ٣. راجع التقارير المستوردة ووافق عليها في Workbench، وافتح مرفقاً للتحقق منه.
@@ -47,6 +49,42 @@ highest number of this id type in IMSMA.
 صُنع هذا الملف دون بيانات IMSMA (دون اتصال). عند الموافقة على كل تقرير في Workbench:
 اربط المنظمة (مرسلة بالاسم) والموقع (المكان مذكور في الملاحظات).
 """
+
+
+COPY_SCRIPT_NAME = "COPY-ATTACHMENTS-TO-IMSMA.bat"
+# Run on the IMSMA server from the extracted zip: IMSMA NG reads attachment files only from its server folder.
+COPY_SCRIPT = "\r\n".join([
+    r"@echo off",
+    r"setlocal",
+    r"rem DMA Field Reports: copies the attachments of this export into the IMSMA server attachments folder.",
+    r'set "SRC=%~dp0attachments"',
+    r'set "DEST=C:\IMSMAng\server\attachments"',
+    r'if not "%~1"=="" set "DEST=%~1"',
+    r'if not exist "%SRC%\" (',
+    r"  echo The attachments folder is not next to this file.",
+    r"  echo Extract the whole zip first ^(right-click, Extract All^), then run this file from the extracted folder.",
+    r"  pause",
+    r"  exit /b 1",
+    r")",
+    r'if not exist "%DEST%\" echo IMSMA attachments folder not found: %DEST%',
+    r'if not exist "%DEST%\" set /p "DEST=Type or paste the IMSMA server attachments folder, then press Enter: "',
+    r'if not exist "%DEST%\" (',
+    r"  echo Folder not found: %DEST%",
+    r"  pause",
+    r"  exit /b 1",
+    r")",
+    r'copy /Y "%SRC%\*" "%DEST%\"',
+    r"if errorlevel 1 (",
+    r"  echo COPY FAILED. Run this on the IMSMA server, as a user who may write to %DEST%.",
+    r"  pause",
+    r"  exit /b 1",
+    r")",
+    r"echo.",
+    r"echo Done: the attachments are in %DEST%.",
+    r"echo Now import the files of the xml folder in IMSMA: Data Entry, Import.",
+    r"pause",
+    r"",
+])
 
 
 def _uuid():
@@ -233,6 +271,8 @@ class DmaFrBatchExport(models.Model):
                                  "imsma_id": row.object_localid, "fieldreport_guid": row.fieldreport_guid,
                                  "object_guid": row.object_guid, "attachments": " ".join(s for s, _c in att_files),
                                  "sha256": hashlib.sha256(data).hexdigest()})
+            if any(m["attachments"] for m in manifest):
+                z.writestr(COPY_SCRIPT_NAME, COPY_SCRIPT.encode("ascii"))
             out = io.StringIO()
             w = csv.DictWriter(out, fieldnames=list(manifest[0]), lineterminator="\n")
             w.writeheader()

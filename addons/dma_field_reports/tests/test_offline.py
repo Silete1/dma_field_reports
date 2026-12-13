@@ -76,6 +76,11 @@ class TestOffline(TransactionCase):
             self.assertIn("WITHOUT IMSMA data", z.read("README.txt").decode())
             # IMSMA takes attachments from its server folder only: the README says to copy them first
             self.assertIn("FIRST, ON THE IMSMA SERVER", z.read("README.txt").decode())
+            # ...and the zip carries the script that does that copy (a Windows batch file, CRLF)
+            script = z.read("COPY-ATTACHMENTS-TO-IMSMA.bat").decode("ascii")
+            self.assertIn(r'copy /Y "%SRC%\*" "%DEST%\"', script)
+            self.assertIn(r"C:\IMSMAng\server\attachments", script)
+            self.assertNotIn("\n", script.replace("\r\n", ""))
             xmls = sorted(n for n in names if n.startswith("xml/"))
             self.assertEqual(len(xmls), 2)
             self.assertTrue(any(n.startswith("attachments/") for n in names))
